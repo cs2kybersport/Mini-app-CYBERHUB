@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CS2 CYBERHUB — Мини-приложение</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            cyber: {
+              bg: '#090b10',
+              surface: '#111520',
+              card: '#161b29',
+              border: '#242c42',
+              accent: '#f97316',
+              accentHover: '#ea580c',
+              cyan: '#22d3ee',
+              emerald: '#10b981',
+              amber: '#f59e0b',
+              rose: '#f43f5e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { background-color: #090b10; color: #f8fafc; font-family: 'Inter', system-ui, sans-serif; overflow-x: hidden; }
+    .cyber-grid {
+      background-image:
+        radial-gradient(circle at 15% 0%, rgba(249, 115, 22, 0.14), transparent 45%),
+        radial-gradient(circle at 85% 10%, rgba(34, 211, 238, 0.10), transparent 40%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0d1018; }
+    ::-webkit-scrollbar-thumb { background: #273049; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #384466; }
+  </style>
+</head>
+<body class="cyber-grid min-h-screen text-slate-100 antialiased selection:bg-orange-500/30 selection:text-orange-200">
+
+  <div id="app" class="mx-auto max-w-4xl px-3 sm:px-5 pt-4 pb-24">
+    <header class="rounded-2xl border border-cyber-border bg-cyber-card/90 backdrop-blur-md p-4 sm:p-5 shadow-xl mb-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-slate-950 font-extrabold text-lg shadow-lg shadow-orange-500/25">CS2</div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">CS2 CYBERHUB</h1>
+              <span id="roleBadge" class="rounded-full border border-cyan-400/35 bg-cyan-400/15 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300">👤 Участник</span>
+              <span id="envBadge" class="rounded-full border border-slate-600/50 bg-slate-800/80 px-2.5 py-0.5 text-[11px] font-semibold text-slate-300">Web App</span>
+            </div>
+            <p id="userGreeting" class="text-xs sm:text-sm text-slate-400 mt-0.5">Турнирный хаб, регистрация команд, конфиги и оптимизация CS2</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <a href="https://t.me/whyknok" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-xl border border-orange-500/40 bg-orange-500/15 hover:bg-orange-500/25 active:scale-[0.98] px-3 py-2 text-xs font-bold text-orange-300 transition"><span>💬</span><span>@whyknok</span></a>
+          <button id="btnToggleRole" type="button" class="rounded-xl border border-cyber-border bg-cyber-surface hover:bg-slate-800/80 active:scale-[0.98] px-3 py-2 text-xs font-semibold text-slate-200 transition" title="Переключить режим">🛡️ Режим админа</button>
+        </div>
+      </div>
+      <nav id="mainNav" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 pt-4 border-t border-cyber-border/70" aria-label="Разделы приложения">
+        <button type="button" data-tab="tournament" class="tab-btn flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2.5 text-xs sm:text-sm font-semibold transition active:scale-[0.98]"><span>🏆</span><span class="truncate">Турнир</span></button>
+        <button type="button" data-tab="register" class="tab-btn flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2.5 text-xs sm:text-sm font-semibold transition active:scale-[0.98]"><span>📝</span><span class="truncate">Регистрация</span></button>
+        <button type="button" data-tab="configs" class="tab-btn flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2.5 text-xs sm:text-sm font-semibold transition active:scale-[0.98]"><span>🎯</span><span class="truncate">Конфиги</span></button>
+        <button type="button" data-tab="services" class="tab-btn flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2.5 text-xs sm:text-sm font-semibold transition active:scale-[0.98]"><span>⚙️</span><span class="truncate">Услуги</span></button>
+        <button type="button" id="navAdminBtn" data-tab="admin" class="tab-btn hidden col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2.5 text-xs sm:text-sm font-semibold transition active:scale-[0.98]"><span>🛡️</span><span class="truncate">Админ</span><span id="navPendingBadge" class="hidden rounded-full bg-amber-400 px-1.5 py-0.2 text-[10px] font-extrabold text-slate-950">0</span></button>
+      </nav>
+    </header>
+
+    <div id="adminPinPanel" class="hidden mb-4 rounded-2xl border border-amber-400/40 bg-cyber-card p-4 shadow-xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="text-sm font-bold text-white flex items-center gap-2"><span>🔐</span> Вход в панель администратора</div>
+          <p class="text-xs text-slate-400 mt-0.5">В Telegram админ определяется автоматически. Для теста введи пин-код <span class="font-mono text-amber-300 font-semibold">1337</span>.</p>
+        </div>
+        <form id="formAdminPin" class="flex items-center gap-2 flex-wrap">
+          <input id="adminPinInput" type="password" inputmode="numeric" maxlength="10" placeholder="Пин (1337)" class="w-28 rounded-xl border border-cyber-border bg-cyber-bg px-3 py-2 text-xs font-mono text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none" />
+          <button type="submit" class="rounded-xl bg-amber-400 hover:bg-amber-300 px-3.5 py-2 text-xs font-bold text-slate-950 transition">Войти</button>
+          <button type="button" id="btnQuickAdminDemo" class="rounded-xl border border-amber-400/35 bg-amber-400/10 hover:bg-amber-400/20 px-3 py-2 text-xs font-semibold text-amber-200 transition">Быстрый вход</button>
+          <button type="button" id="btnClosePinPanel" class="rounded-xl px-2.5 py-2 text-xs text-slate-400 hover:text-white">✕</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="toastBanner" role="status" aria-live="polite" class="hidden mb-4 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-3 text-xs sm:text-sm font-medium text-emerald-200 flex items-center justify-between gap-3 shadow-lg">
+      <span id="toastText"></span>
+      <button type="button" id="toastClose" class="text-emerald-300 hover:text-white font-bold px-1">✕</button>
+    </div>
+
+    <!-- РАЗДЕЛ 1: ТУРНИР -->
+    <section id="section-tournament" class="tab-section space-y-4">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+        <div class="rounded-2xl border border-cyber-border bg-cyber-card/90 p-3.5"><div class="text-[11px] sm:text-xs font-medium text-slate-400">Команд в сетке</div><div id="statTeamsCount" class="text-xl sm:text-2xl font-extrabold text-white mt-1">0</div></div>
+        <div class="rounded-2xl border border-cyber-border bg-cyber-card/90 p-3.5"><div class="text-[11px] sm:text-xs font-medium text-slate-400">Матчей сыграно</div><div id="statMatchesCount" class="text-xl sm:text-2xl font-extrabold text-cyan-400 mt-1">0</div></div>
+        <div class="rounded-2xl border border-cyber-border bg-cyber-card/90 p-3.5"><div class="text-[11px] sm:text-xs font-medium text-slate-400">Начисление очков</div><div class="text-xs sm:text-sm font-bold text-orange-400 mt-1.5">П +3 · Н +1 · Пр 0</div></div>
+        <button type="button" id="btnGoRegisterFromTournament" class="rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 active:scale-[0.98] p-3.5 text-left text-slate-950 shadow-lg shadow-orange-500/20 transition flex flex-col justify-between"><span class="text-[11px] font-bold uppercase tracking-wider opacity-80">Участие</span><span class="text-xs sm:text-sm font-extrabold mt-1">📝 Зарегистрировать команду →</span></button>
+      </div>
+
+      <div class="rounded-2xl border border-cyber-border bg-cyber-card/95 overflow-hidden shadow-xl">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-cyber-border flex items-center justify-between gap-2 flex-wrap"><h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2"><span>🏆</span> Официальная турнирная таблица</h2><span class="text-[11px] text-slate-400">Сортировка: очки → победы</span></div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead><tr class="border-b border-cyber-border/80 bg-cyber-surface/70 text-[11px] font-semibold uppercase tracking-wider text-slate-400"><th class="py-3 pl-4 pr-2 w-12">#</th><th class="py-3 px-2">Команда и состав</th><th class="py-3 px-2 text-center">В</th><th class="py-3 px-2 text-center">Н</th><th class="py-3 px-2 text-center">П</th><th class="py-3 pl-2 pr-4 text-right">Очки</th></tr></thead>
+            <tbody id="standingsBody" class="divide-y divide-cyber-border/50 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-cyber-border bg-cyber-card/95 overflow-hidden shadow-xl">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-cyber-border flex items-center justify-between"><h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2"><span>🕒</span> История сыгранных матчей</h2><span id="matchesBadge" class="text-xs text-slate-400">0 записей</span></div>
+        <div id="matchesList" class="divide-y divide-cyber-border/50"></div>
+      </div>
+    </section>
+
+    <!-- РАЗДЕЛ 2: РЕГИСТРАЦИЯ -->
+    <section id="section-register" class="tab-section hidden space-y-4">
+      <div id="registrationSuccessCard" class="hidden rounded-2xl border-2 border-amber-400/60 bg-gradient-to-br from-amber-500/15 via-cyber-card to-orange-500/10 p-5 sm:p-6 shadow-2xl space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-400/20 border border-amber-400/40 text-xl">⏳</div>
+            <div><h3 class="text-base sm:text-lg font-extrabold text-amber-200">Заявка отправлена!</h3><p id="submittedTeamMeta" class="text-xs text-slate-300 mt-0.5"></p></div>
+          </div>
+          <button type="button" id="btnCloseSuccessCard" class="rounded-lg px-2 py-1 text-xs text-slate-400 hover:text-white">✕</button>
+        </div>
+        <p class="text-sm text-slate-100 leading-relaxed rounded-xl border border-amber-400/25 bg-cyber-bg/70 p-4"><span class="font-bold text-amber-300">⏳ Заявка отправлена!</span> Ваша команда будет зарегистрирована после того, как администратор подтвердит заявку. Для ускорения подтверждения или по вопросам напишите администратору: <a href="https://t.me/whyknok" target="_blank" rel="noopener noreferrer" class="font-bold text-orange-400 underline decoration-orange-400/60 hover:text-orange-300">@whyknok</a></p>
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <a href="https://t.me/whyknok" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 px-4 py-3 text-sm font-extrabold text-slate-950 shadow-lg shadow-orange-500/20 transition"><span>💬</span><span>Написать @whyknok в Telegram</span></a>
+          <button type="button" id="btnCopyApplicationText" class="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-500/15 hover:bg-cyan-500/25 px-4 py-3 text-sm font-bold text-cyan-200 transition"><span>📋</span><span>Скопировать текст заявки</span></button>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-cyber-border bg-cyber-card/95 p-4 sm:p-6 shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-cyber-border/70">
+          <div><h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2"><span>📝</span> Регистрация команды на турнир</h2><p class="text-xs sm:text-sm text-slate-400 mt-1">Заполни состав из 5 игроков и контакт капитана. После проверки модератором команда появится в турнирной таблице.</p></div>
+          <span class="self-start sm:self-center rounded-full border border-orange-500/35 bg-orange-500/10 px-3 py-1 text-xs font-semibold text-orange-300">5v5 CS2</span>
+        </div>
+        <form id="formPublicRegister" class="space-y-4 mt-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div><label for="regTeamName" class="block text-xs font-semibold text-slate-300 mb-1.5">Название команды *</label><input id="regTeamName" type="text" maxlength="40" required placeholder="Например: Cyber Wolves" class="w-full rounded-xl border border-cyber-border bg-cyber-bg px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-orange-500 focus:outline-none" /></div>
+            <div><label for="regCaptainTg" class="block text-xs font-semibold text-slate-300 mb-1.5">Telegram капитана (@username) *</label><input id="regCaptainTg" type="text" maxlength="40" required placeholder="@captain_cs2" class="w-full rounded-xl border border-cyber-border bg-cyber-bg px-3.5 py-2.5 text-sm font-mono text-white placeholder-slate-500 focus:border-orange-500 focus:outline-none" /></div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5"><label class="block text-xs font-semibold text-slate-300">Состав команды (5 ников) *</label><span class="text-[11px] text-slate-400">Игрок 1 — капитан</span></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+              <input id="regPlayer1" type="text" maxlength="28" required placeholder="1. Капитан" class="w-full rounded-xl border border-cyber-border bg-cyber-bg px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none" />
+              <input id="regPlayer2" type="text" maxlength="28" required placeholder="2. Игрок" class="w-full rounded-xl border border-cyber-border bg-cyber-bg px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none" />
+              <input id="regPlayer3" type="text" maxlength="28" required placeholder="3. Игрок" class="w-full rounded-xl border border-cyber-border bg-cyber-bg px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none" />
+              <input id="regPlayer4" type="text" maxlength="28" required placeholder="4. Игрок" class="w-full rounded-xl border border-cyber-border bg-cyber-bg px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none" />
+              <input id="regPlayer5" type="text" maxlength="28" required placeholder="5. Игрок" class="w-full rounded-xl border border-cyber-border bg-cyber-bg px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none" />
+            </div>
+          </div>
+          <div class="rounded-xl border border-cyber-border/80 bg-cyber-surface/70 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-300"><span>По всем вопросам регистрации обращайтесь к администратору:</span><a href="https://t.me/whyknok" target="_blank" rel="noopener noreferrer" class="font-bold text-orange-400 hover:text-orange-300 shrink-0">📩 @whyknok ↗</a></div>
+          <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 active:scale-[0.99] px-5 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg shadow-orange-500/20 transition">🚀 Отправить заявку на регистрацию</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- РАЗДЕЛ 3: КОНФИГИ -->
+    <section id="section-configs" class="tab-section hidden space-y-4">
+      <div class="rounded-2xl border border-cyber-border bg-cyber-card/95 p-4 sm:p-5 shadow-xl">
+        <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2"><span>🎯</span> Настройки про-игроков CS2</h2>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1">Выбери игрока, чтобы посмотреть его сенсу, DPI, разрешение и конфиг.</p>
+        <div id="proSelector" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4"></div>
+        <div id="proConfigCard" class="mt-4 space-y-3.5"></div>
+      </div>
+    </section>
+
+    <!-- РАЗДЕЛ 4: УСЛУГИ -->
+    <section id="section-services" class="tab-section hidden space-y-4">
+      <div class="rounded-2xl border border-cyber-border bg-cyber-card/90 p-4 sm:p-5">
+        <h2 class="text-base sm:text-lg font-bold text-white">⚙️ Услуги CS2 CYBERHUB</h2>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1">Профессиональная подготовка системы и игры под высокий стабильный FPS и минимальный инпут-лаг.</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 mt-4">
+          <div class="rounded-2xl border border-cyber-border bg-cyber-surface/90 p-4 flex flex-col justify-between">
+            <div><div class="inline-flex items-center gap-1.5 rounded-lg bg-orange-500/15 border border-orange-500/30 px-2.5 py-1 text-xs font-semibold text-orange-300"><span>⚡</span> Оптимизация ПК</div><h3 class="text-base font-bold text-white mt-3">Глубокий твик Windows & BIOS</h3><p class="text-xs text-slate-400 mt-1.5 leading-relaxed">Отключение лишних служб и телеметрии, настройка планов питания, таймеров, GPU и снижение задержек DPC.</p></div>
+            <div class="mt-4 pt-3 border-t border-cyber-border/60 flex items-center justify-between text-xs text-slate-300"><span>Стабильный фреймтайм</span><span class="font-semibold text-orange-400">CS2 Ready</span></div>
+          </div>
+          <div class="rounded-2xl border border-cyber-border bg-cyber-surface/90 p-4 flex flex-col justify-between">
+            <div><div class="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500/15 border border-cyan-500/30 px-2.5 py-1 text-xs font-semibold text-cyan-300"><span>🎯</span> Настройка CS2</div><h3 class="text-base font-bold text-white mt-3">Конфиг, видео и сенса</h3><p class="text-xs text-slate-400 mt-1.5 leading-relaxed">Сборка персонального <span class="font-mono text-slate-200">autoexec.cfg</span>, удобные бинды гранат/прыжка/очистки, настройка прицела, viewmodel.</p></div>
+            <div class="mt-4 pt-3 border-t border-cyber-border/60 flex items-center justify-between text-xs text-slate-300"><span>Под стиль игры</span><span class="font-semibold text-cyan-400">Pro Settings</span></div>
+          </div>
+          <div class="rounded-2xl border border-emerald-500/35 bg-gradient-to-b from-emerald-500/10 to-cyber-surface p-4 flex flex-col justify-between">
+            <div><div class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-1 text-xs font-semibold text-emerald-300"><span>👑</span> Полный сетап</div><h3 class="text-base font-bold text-white mt-3">Комплекс «Под ключ»</h3><p class="text-xs text-slate-400 mt-1.5 leading-relaxed">Совмещает полную оптимизацию ПК и тонкую настройку CS2 + периферии с сопровождением.</p></div>
+            <div class="mt-4 pt-3 border-t border-emerald-500/20 flex items-center justify-between text-xs text-slate-300"><span>Максимум отдачи</span><span class="font-semibold text-emerald-400">All-in-One</span></div>
+          </div>
+        </div>
+        <div class="mt-4 rounded-2xl border border-orange-500/35 bg-gradient-to-r from-orange-500/15 via-cyber-surface to-amber-500/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div><div class="text-sm font-bold text-white">Нужен максимальный FPS и настройка под себя?</div><p class="text-xs text-slate-300 mt-0.5">Напиши напрямую администратору <span class="font-semibold text-orange-300">@whyknok</span> для подбора пакета.</p></div>
+          <a href="https://t.me/whyknok" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-orange-500 hover:bg-orange-600 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-slate-950 shadow-lg shadow-orange-500/20 transition"><span>⚡</span><span>Заказать у @whyknok</span></a>
+        </div>
+      </div>
+      <div class="rounded-2xl border border-cyber-border bg-cyber-card/95 p-4 sm:p-5 shadow-xl">
+        <h3 class="text-sm sm:text-base font-bold text-white mb-3">🔗 Площадки и связь</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <a href="https://cs2kybersport.github.io/Kybersport/" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between rounded-xl border border-cyber-border bg-cyber-surface hover:border-orange-500/50 hover:bg-slate-800/70 px-4 py-3 text-sm font-semibold text-white transition"><span class="flex items-center gap-2"><span>🌐</span> Сайт проекта</span><span class="text-slate-400">↗</span></a>
+          <a href="https://t.me/cs2kybersport" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between rounded-xl border border-cyber-border bg-cyber-surface hover:border-cyan-400/50 hover:bg-slate-800/70 px-4 py-3 text-sm font-semibold text-white transition"><span class="flex items-center gap-2"><span>📢</span> Telegram-канал</span><span class="text-slate-400">↗</span></a>
+          <a href="https://t.me/whyknok" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 px-4 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-orange-500/20 transition"><span class="flex items-center gap-2"><span>💬</span> Написать @whyknok</span><span>↗</span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- РАЗДЕЛ 5: АДМИН -->
+    <section id="section-admin" class="tab-section hidden space-y-4">
+      <div class="rounded-2xl border border-amber-400/35 bg-cyber-card/95 p-4 sm:p-5 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div><div class="flex items-center gap-2"><h2 class="text-base sm:text-lg font-extrabold text-white">🛡️ Панель администратора CS2 CYBERHUB</h2></div><p class="text-xs text-slate-400 mt-0.5">Модерация заявок, управление командами, ввод результатов матчей и публикация итогов.</p></div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btnResetDemo" type="button" class="rounded-xl border border-cyber-border bg-cyber-surface hover:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 transition">↻ Сбросить в демо</button>
+          <button id="btnClearAllData" type="button" class="rounded-xl border border-rose-500/35 bg-rose-500/15 hover:bg-rose-500/25 px-3 py-2 text-xs font-semibold text-rose-200 transition">🗑️ Очистить всё</button>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-amber-400/35 bg-cyber-card/95 overflow-hidden shadow-xl">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-cyber-border flex items-center justify-between gap-2"><h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2"><span>📩</span> Заявки на регистрацию команд</h3><span id="adminPendingBadge" class="rounded-full bg-amber-400/20 border border-amber-400/40 px-2.5 py-0.5 text-xs font-bold text-amber-300">0 ожидают</span></div>
+        <div id="adminPendingList" class="divide-y divide-cyber-border/60"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="rounded-2xl border border-cyber-border bg-cyber-card/95 p-4 sm:p-5 shadow-xl">
+          <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2 mb-3"><span>👥</span> Добавить команду напрямую</h3>
+          <form id="formAdminAddTeam" class="space-y-3">
+            <div><label for="adminTeamNameInput" class="block text-xs font-semibold text-slate-300 mb-1">Название команды *</label><input id="adminTeamNameInput" type="text" maxlength="40" required placeholder="Например: Virtus.pro" class="w-full rounded-xl border border-cyber-border bg-cyber-bg px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-orange-500 focus:outline-none" /></div>
+            <div><label for="adminTeamRosterInput" class="block text-xs font-semibold text-slate-300 mb-1">Состав (5 игроков через запятую)</label><input id="adminTeamRosterInput" type="text" maxlength="150" placeholder="Jame, FL1T, fame, n0rb3r7, electroNic" class="w-full rounded-xl border border-cyber-border bg-cyber-bg px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-orange-500 focus:outline-none" /></div>
+            <div><label for="adminTeamCaptainInput" class="block text-xs font-semibold text-slate-300 mb-1">Telegram капитана</label><input id="adminTeamCaptainInput" type="text" maxlength="40" placeholder="@captain" class="w-full rounded-xl border border-cyber-border bg-cyber-bg px-3.5 py-2.5 text-sm font-mono text-white placeholder-slate-500 focus:border-orange-500 focus:outline-none" /></div>
+            <button type="submit" class="w-full rounded-xl bg-orange-500 hover:bg-orange-600 px-4 py-2.5 text-sm font-bold text-slate-950 transition">✅ Добавить в сетку без очереди</button>
+          </form>
+        </div>
+        <div class="rounded-2xl border border-cyber-border bg-cyber-card/95 p-4 sm:p-5 shadow-xl">
+          <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2 mb-3"><span>➕</span> Добавить результат матча</h3>
+          <form id="formAddMatch" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div><label for="matchTeam1" class="block text-xs font-semibold text-slate-300 mb-1">Первая команда</label><select id="matchTeam1" required class="w-full rounded-xl border border-cyber-border bg-cyber-bg px-3 py-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none"></select></div>
+              <div><label for="matchTeam2" class="block text-xs font-semibold text-slate-300 mb-1">Вторая команда</label><select id="matchTeam2" required class="w-full rounded-xl border border-cyber-border bg-cyber-bg px-3 py-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none"></select></div>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5">
+              <div><label for="matchScore1" class="block text-xs font-semibold text-slate-300 mb-1">Счёт 1</label><input id="matchScore1" type="number" min="0" max="99" value="13" required class="w-full rounded-xl border border-cyber-border bg-cyber-bg px-3 py-2.5 text-sm font-mono text-white focus:border-cyan-400 focus:outline-none" /></div>
+              <div><label for="matchScore2" class="block text-xs font-semibold text-slate-300 mb-1">Счёт 2</label><input id="matchScore2" type="number" min="0" max="99" value="10" required class="w-full rounded-xl border border-cyber-border bg-cyber-bg px-3 py-2.5 text-sm font-mono text-white focus:border-cyan-400 focus:outline-none" /></div>
+              <div><label for="matchTime" class="block text-xs font-semibold text-slate-300 mb-1">Время матча</label><input id="matchTime" type="text" maxlength="30" value="18:00 · Mirage" placeholder="18:00" class="w-full rounded-xl border border-cyber-border bg-cyber-bg px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none" /></div>
+            </div>
+            <p class="text-[11px] text-slate-400">Автопересчёт: победа <span class="text-emerald-400 font-semibold">+3 очка</span>, ничья <span class="text-amber-300 font-semibold">+1 очко</span> обоим, поражение <span class="text-slate-300 font-semibold">+1 поражение</span>.</p>
+            <button type="submit" class="w-full rounded-xl bg-cyan-400 hover:bg-cyan-300 px-4 py-2.5 text-sm font-bold text-slate-950 transition">⚡ Записать матч и обновить таблицу</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-cyber-border bg-cyber-card/95 overflow-hidden shadow-xl">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-cyber-border flex items-center justify-between"><h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2"><span>📋</span> Подтверждённые команды в турнире</h3><span class="text-xs text-slate-400">Управление составами</span></div>
+        <div id="adminTeamsManageList" class="divide-y divide-cyber-border/50"></div>
+      </div>
+
+      <div class="rounded-2xl border border-amber-400/35 bg-cyber-card/95 p-4 sm:p-5 shadow-xl space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2"><div><h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2"><span>🏁</span> Завершить турнир — готовый пост для канала</h3><p class="text-xs text-slate-400 mt-0.5">Сформирован автоматически на основе текущей турнирной таблицы.</p></div><button type="button" id="btnCopySummary" class="self-start sm:self-center rounded-xl bg-amber-400 hover:bg-amber-300 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-slate-950 transition">📋 Скопировать пост итогов</button></div>
+        <textarea id="summaryPostText" rows="11" readonly class="w-full rounded-xl border border-cyber-border bg-cyber-bg p-3.5 font-mono text-xs leading-relaxed text-slate-200 focus:outline-none"></textarea>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'cs2_cyberhub_miniapp_v2';
+      const ADMIN_TG_ID = 8715465669;
+      const ADMIN_PIN = '1337';
+      const SITE_URL = 'https://cs2kybersport.github.io/Kybersport/';
+      const TG_CHANNEL_URL = 'https://t.me/cs2kybersport';
+      const CONTACT_URL = 'https://t.me/whyknok';
+
+      // ==================== ДАННЫЕ КОНФИГОВ ====================
+      const PRO_CONFIGS = [
+        {
+          id: 'donk', name: 'donk', fullName: 'Danil Kryshkovets', role: 'Entry Fragger · Team Spirit',
+          dpi: '800', sensitivity: '1.25', edpi: '1000', resolution: '1280x960 (4:3 Stretched)',
+          crosshair: 'Style 4 · Dot 0 · Size 2 · Thickness 2', feature: 'Сильно ужат viewmodel (x: 2.5, y: 0, z: -1.5) для максимального обзора при агрессивных пиках.',
+          proSettingsUrl: 'https://prosettings.net/players/donk/',
+          consoleCommands: '// donk CS2 config snippet\nsensitivity "1.25"\nviewmodel_fov "68"\nviewmodel_offset_x "2.5"\nviewmodel_offset_y "0"\nviewmodel_offset_z "-1.5"\ncl_crosshairstyle "4"\ncl_crosshairdot "0"\ncl_crosshairsize "2"\ncl_crosshairthickness "2"'
+        },
+        {
+          id: 'm0nesy', name: 'm0NESY', fullName: 'Ilya Osipov', role: 'AWPer · G2 Esports',
+          dpi: '400', sensitivity: '2.30', edpi: '920', resolution: '1280x960 (4:3 Stretched)',
+          crosshair: 'Style 4 · Dot 0 · Size 4 · Thickness 1 · Жёлтый', feature: 'Удобный бинд на прыжок + бросок гранаты (jumpthrow) на клавишу J.',
+          proSettingsUrl: 'https://prosettings.net/players/m0nesy/',
+          consoleCommands: '// m0NESY CS2 config snippet\nsensitivity "2.3"\ncl_crosshairstyle "4"\ncl_crosshairdot "0"\ncl_crosshairsize "4"\ncl_crosshairthickness "1"\ncl_crosshaircolor "2"\nbind "j" "+jumpthrow"'
+        },
+        {
+          id: 's1mple', name: 's1mple', fullName: 'Oleksandr Kostyliev', role: 'Rifler · NAVI',
+          dpi: '400', sensitivity: '3.09', edpi: '1236', resolution: '1280x960 (4:3 Stretched)',
+          crosshair: 'Style 4 · Dot 0 · Size 2 · Thickness 2 · Белый', feature: 'Колёсико мыши на прыжок (MWHEELDOWN +jump).',
+          proSettingsUrl: 'https://prosettings.net/players/s1mple/',
+          consoleCommands: '// s1mple CS2 config snippet\nsensitivity "3.09"\nbind "mwheeldown" "+jump"\ncl_crosshairstyle "4"\ncl_crosshairdot "0"\ncl_crosshairsize "2"\ncl_crosshairthickness "2"\ncl_crosshaircolor "5"'
+        },
+        {
+          id: 'kyousuke', name: 'kyousuke', fullName: 'Kyousuke', role: 'Rifler',
+          dpi: '400', sensitivity: '1.28', edpi: '512', resolution: '1280x960 (4:3 Stretched)',
+          crosshair: 'Style 4 · Dot 0 · Size 2.5 · Gap -2', feature: 'Много биндов на очистку декалей (r_cleardecals).',
+          proSettingsUrl: 'https://prosettings.net/players/kyousuke/',
+          consoleCommands: '// kyousuke CS2 config snippet\nsensitivity "1.28"\ncl_crosshairstyle "4"\ncl_crosshairdot "0"\ncl_crosshairsize "2.5"\ncl_crosshairgap "-2"\nbind "f" "r_cleardecals"'
+        }
+      ];
+
+      function createDefaultState() {
+        return {
+          activeTab: 'tournament',
+          selectedProId: 'donk',
+          isAdminMode: false,
+          lastSubmittedApplicationText: '',
+          teams: [
+            { id: 't-spirit', name: 'Team Spirit', roster: 'donk, sh1ro, zont1x, magixx, chopper', captainTg: '@spirit_cap', points: 6, wins: 2, draws: 0, losses: 0 },
+            { id: 't-g2', name: 'G2 Esports', roster: 'm0NESY, huNter-, malbsMd, Snax, nexa', captainTg: '@g2_cap', points: 4, wins: 1, draws: 1, losses: 0 },
+            { id: 't-navi', name: 'NAVI', roster: 'b1t, w0nderful, iM, jL, Aleksib', captainTg: '@navi_cap', points: 1, wins: 0, draws: 1, losses: 1 },
+            { id: 't-faze', name: 'FaZe Clan', roster: 'karrigan, rain, broky, ropz, frozen', captainTg: '@faze_cap', points: 0, wins: 0, draws: 0, losses: 2 }
+          ],
+          pendingApplications: [
+            { id: 'app-demo-1', teamName: 'CYBER WOLVES', players: ['fenix', 'k1ng', 'shadow', 'flamieJr', 'strix'], captainTg: '@fenix_cs2', submittedAt: 'Сегодня, 14:25' }
+          ],
+          matches: [
+            { id: 'm-1', team1Id: 't-spirit', team2Id: 't-faze', team1Name: 'Team Spirit', team2Name: 'FaZe Clan', score1: 13, score2: 7, time: '16:00 · Ancient' },
+            { id: 'm-2', team1Id: 't-g2', team2Id: 't-navi', team1Name: 'G2 Esports', team2Name: 'NAVI', score1: 12, score2: 12, time: '17:30 · Nuke' },
+            { id: 'm-3', team1Id: 't-spirit', team2Id: 't-navi', team1Name: 'Team Spirit', team2Name: 'NAVI', score1: 13, score2: 9, time: '19:00 · Mirage' }
+          ]
+        };
+      }
+
+      function loadState() {
+        const fallback = createDefaultState();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed.teams) || !Array.isArray(parsed.matches)) return fallback;
+          const validTabs = ['tournament', 'register', 'configs', 'services', 'admin'];
+          return {
+            activeTab: validTabs.includes(parsed.activeTab) ? parsed.activeTab : 'tournament',
+            selectedProId: PRO_CONFIGS.some(p => p.id === parsed.selectedProId) ? parsed.selectedProId : 'donk',
+            isAdminMode: Boolean(parsed.isAdminMode),
+            lastSubmittedApplicationText: typeof parsed.lastSubmittedApplicationText === 'string' ? parsed.lastSubmittedApplicationText : '',
+            teams: parsed.teams,
+            pendingApplications: Array.isArray(parsed.pendingApplications) ? parsed.pendingApplications : [],
+            matches: parsed.matches
+          };
+        } catch (err) {
+          console.warn('Ошибка localStorage:', err);
+          return fallback;
+        }
+      }
+
+      let state = loadState();
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) { console.warn(err); }
+      }
+
+      const tgWebApp = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+
+      function initTelegramWebApp() {
+        const badgeEl = document.getElementById('envBadge');
+        const greetingEl = document.getElementById('userGreeting');
+        const captainInput = document.getElementById('regCaptainTg');
+
+        if (!tgWebApp || !tgWebApp.initData) {
+          badgeEl.textContent = 'Browser Mode';
+          badgeEl.className = 'rounded-full border border-slate-600/50 bg-slate-800/80 px-2.5 py-0.5 text-[11px] font-semibold text-slate-300';
+          return;
+        }
+
+        try {
+          tgWebApp.ready();
+          if (typeof tgWebApp.expand === 'function') tgWebApp.expand();
+          if (tgWebApp.setHeaderColor) tgWebApp.setHeaderColor('#090b10');
+          if (tgWebApp.setBackgroundColor) tgWebApp.setBackgroundColor('#090b10');
+
+          badgeEl.textContent = 'Telegram Mini App';
+          badgeEl.className = 'rounded-full border border-emerald-400/35 bg-emerald-400/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300';
+
+          const user = tgWebApp.initDataUnsafe && tgWebApp.initDataUnsafe.user;
+          if (user) {
+            if (user.first_name) greetingEl.textContent = `Привет, ${user.first_name}! Добро пожаловать в CS2 CYBERHUB.`;
+            if (user.username && captainInput && !captainInput.value) captainInput.value = `@${user.username}`;
+            if (Number(user.id) === ADMIN_TG_ID) { state.isAdminMode = true; saveState(); }
+          }
+        } catch (err) { console.warn(err); }
+      }
+
+      function syncRoleUI() {
+        const roleBadge = document.getElementById('roleBadge');
+        const toggleBtn = document.getElementById('btnToggleRole');
+        const navAdminBtn = document.getElementById('navAdminBtn');
+        const mainNav = document.getElementById('mainNav');
+
+        if (state.isAdminMode) {
+          roleBadge.textContent = '🛡️ Администратор';
+          roleBadge.className = 'rounded-full border border-amber-400/45 bg-amber-400/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-300';
+          toggleBtn.textContent = '👤 Режим участника';
+          navAdminBtn.classList.remove('hidden');
+          mainNav.className = 'grid grid-cols-2 sm:grid-cols-5 gap-2 mt-4 pt-4 border-t border-cyber-border/70';
+        } else {
+          roleBadge.textContent = '👤 Участник';
+          roleBadge.className = 'rounded-full border border-cyan-400/35 bg-cyan-400/15 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300';
+          toggleBtn.textContent = '🛡️ Режим админа';
+          navAdminBtn.classList.add('hidden');
+          mainNav.className = 'grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 pt-4 border-t border-cyber-border/70';
+          if (state.activeTab === 'admin') { state.activeTab = 'tournament'; saveState(); }
+        }
+      }
+
+      function hapticImpact(style = 'light') { try { if (tgWebApp?.HapticFeedback) tgWebApp.HapticFeedback.impactOccurred(style); } catch (_) {} }
+      function hapticNotify(type = 'success') { try { if (tgWebApp?.HapticFeedback) tgWebApp.HapticFeedback.notificationOccurred(type); } catch (_) {} }
+
+      function escapeHtml(value) {
+        return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      let toastTimer = null;
+      function showToast(message, variant = 'success') {
+        const banner = document.getElementById('toastBanner');
+        const textEl = document.getElementById('toastText');
+        textEl.textContent = message;
+        const styles = { success: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200', error: 'border-rose-500/40 bg-rose-500/15 text-rose-200', info: 'border-cyan-500/40 bg-cyan-500/15 text-cyan-200' };
+        banner.className = `mb-4 rounded-xl border px-4 py-3 text-xs sm:text-sm font-medium flex items-center justify-between gap-3 shadow-lg ${styles[variant] || styles.success}`;
+        banner.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => banner.classList.add('hidden'), 3400);
+      }
+
+      function copyToClipboard(text, successMsg = 'Скопировано!') {
+        const finalize = () => { hapticNotify('success'); showToast(successMsg, 'success'); };
+        try {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          textarea.setAttribute('readonly', '');
+          textarea.style.position = 'fixed'; textarea.style.top = '-9999px'; textarea.style.left = '-9999px';
+          document.body.appendChild(textarea);
+          textarea.select(); textarea.setSelectionRange(0, textarea.value.length);
+          const ok = document.execCommand('copy');
+          document.body.removeChild(textarea);
+          if (ok) { finalize(); return; }
+        } catch (_) {}
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(text).then(finalize).catch(() => showToast('Не удалось скопировать. Выдели вручную.', 'error'));
+        } else {
+          showToast('Не удалось скопировать. Выдели вручную.', 'error');
+        }
+      }
+
+      function setActiveTab(tabName) {
+        const allowed = state.isAdminMode ? ['tournament', 'register', 'configs', 'services', 'admin'] : ['tournament', 'register', 'configs', 'services'];
+        state.activeTab = allowed.includes(tabName) ? tabName : 'tournament';
+        saveState();
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const isCurrent = btn.dataset.tab === state.activeTab;
+          const isAdminBtn = btn.dataset.tab === 'admin';
+          btn.classList.toggle('bg-orange-500', isCurrent && !isAdminBtn);
+          btn.classList.toggle('bg-amber-400', isCurrent && isAdminBtn);
+          btn.classList.toggle('text-slate-950', isCurrent);
+          btn.classList.toggle('font-bold', isCurrent);
+          btn.classList.toggle('shadow-md', isCurrent);
+          btn.classList.toggle('bg-cyber-surface/80', !isCurrent);
+          btn.classList.toggle('text-slate-300', !isCurrent);
+          btn.classList.toggle('hover:bg-slate-800', !isCurrent);
+          btn.classList.toggle('hover:text-white', !isCurrent);
+          btn.classList.toggle('font-semibold', !isCurrent);
+        });
+
+        document.querySelectorAll('.tab-section').forEach(sec => {
+          sec.classList.toggle('hidden', sec.id.replace('section-', '') !== state.activeTab);
+        });
+      }
+
+      function getSortedTeams() {
+        return [...state.teams].sort((a, b) => {
+          if (b.points !== a.points) return b.points - a.points;
+          if (b.wins !== a.wins) return b.wins - a.wins;
+          return a.name.localeCompare(b.name, 'ru');
+        });
+      }
+
+      function formatNowLabel() {
+        const now = new Date();
+        return `Сегодня, ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      }
+
+      function normalizeCaptainHandle(raw) {
+        const cleaned = String(raw || '').trim().replace(/^https?:\/\/t\.me\//i, '').replace(/^@+/, '');
+        return cleaned ? `@${cleaned}` : '';
+      }
+
+      function pluralizeMatches(count) {
+        const mod10 = count % 10, mod100 = count % 100;
+        if (mod10 === 1 && mod100 !== 11) return 'матч';
+        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'матча';
+        return 'матчей';
+      }
+
+      function renderTournament() {
+        const sorted = getSortedTeams();
+        document.getElementById('statTeamsCount').textContent = String(sorted.length);
+        document.getElementById('statMatchesCount').textContent = String(state.matches.length);
+        document.getElementById('matchesBadge').textContent = `${state.matches.length} ${pluralizeMatches(state.matches.length)}`;
+
+        const tbody = document.getElementById('standingsBody');
+        if (sorted.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-8 px-4 text-center text-slate-400">Подтверждённых команд пока нет. Подай заявку во вкладке <span class="text-orange-400 font-semibold">«📝 Регистрация»</span>!</td></tr>`;
+        } else {
+          tbody.innerHTML = sorted.map((team, idx) => {
+            const rankBadge = idx === 0 ? '<span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-amber-400/20 text-amber-300 font-bold text-xs">🥇</span>' : idx === 1 ? '<span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-slate-300/15 text-slate-200 font-bold text-xs">🥈</span>' : idx === 2 ? '<span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-orange-500/20 text-orange-300 font-bold text-xs">🥉</span>' : `<span class="text-slate-400 font-mono text-xs pl-1.5">${idx + 1}</span>`;
+            return `<tr class="hover:bg-white/[0.02] transition"><td class="py-3 pl-4 pr-2">${rankBadge}</td><td class="py-3 px-2"><div class="font-bold text-white">${escapeHtml(team.name)}</div>${team.roster ? `<div class="text-[11px] text-slate-400 truncate max-w-[200px] sm:max-w-[340px]">${escapeHtml(team.roster)}</div>` : ''}</td><td class="py-3 px-2 text-center font-mono font-semibold text-emerald-400">${team.wins}</td><td class="py-3 px-2 text-center font-mono font-semibold text-amber-300">${team.draws ?? 0}</td><td class="py-3 px-2 text-center font-mono font-semibold text-rose-400">${team.losses}</td><td class="py-3 pl-2 pr-4 text-right"><span class="inline-block rounded-lg bg-orange-500/15 border border-orange-500/30 px-2.5 py-1 font-mono font-extrabold text-orange-300">${team.points}</span></td></tr>`;
+          }).join('');
+        }
+
+        populateMatchSelects(sorted);
+
+        const matchesEl = document.getElementById('matchesList');
+        if (state.matches.length === 0) {
+          matchesEl.innerHTML = `<div class="py-7 px-4 text-center text-xs sm:text-sm text-slate-400">Сыгранных матчей пока нет.</div>`;
+        } else {
+          matchesEl.innerHTML = [...state.matches].reverse().map(m => {
+            const t1Win = m.score1 > m.score2, t2Win = m.score2 > m.score1, isDraw = m.score1 === m.score2;
+            const resultTag = isDraw ? '<span class="rounded-md bg-amber-400/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300">Ничья (+1/+1)</span>' : `<span class="rounded-md bg-emerald-400/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">Победа ${escapeHtml(t1Win ? m.team1Name : m.team2Name)} (+3)</span>`;
+            return `<div class="px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 hover:bg-white/[0.02] transition"><div class="flex items-center justify-between sm:justify-start gap-2.5 flex-wrap"><span class="font-bold ${t1Win ? 'text-white' : 'text-slate-300'}">${escapeHtml(m.team1Name)}</span><span class="rounded-lg bg-cyber-bg border border-cyber-border px-2.5 py-1 font-mono text-xs sm:text-sm font-extrabold text-orange-400">${m.score1} : ${m.score2}</span><span class="font-bold ${t2Win ? 'text-white' : 'text-slate-300'}">${escapeHtml(m.team2Name)}</span></div><div class="flex items-center justify-between sm:justify-end gap-2.5">${resultTag}<span class="text-xs text-slate-400">${escapeHtml(m.time || 'Матч')}</span></div></div>`;
+          }).join('');
+        }
+
+        renderApplicationsAndAdmin(sorted);
+        buildSummaryPost();
+      }
+
+      function renderApplicationsAndAdmin(sortedTeams) {
+        const pending = state.pendingApplications;
+        const pendingCount = pending.length;
+        const navBadge = document.getElementById('navPendingBadge');
+        navBadge.textContent = String(pendingCount);
+        navBadge.classList.toggle('hidden', pendingCount === 0);
+
+        document.getElementById('publicPendingCount').textContent = `${pendingCount} в очереди`;
+        const publicPendingEl = document.getElementById('publicPendingList');
+        if (pendingCount === 0) {
+          publicPendingEl.innerHTML = `<div class="py-6 px-4 text-center text-xs sm:text-sm text-slate-400">Сейчас нет заявок.</div>`;
+        } else {
+          publicPendingEl.innerHTML = pending.map(app => `<div class="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"><div><div class="flex items-center gap-2 flex-wrap"><span class="font-bold text-white text-sm">${escapeHtml(app.teamName)}</span><span class="rounded-full bg-amber-400/15 border border-amber-400/35 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">⏳ Ожидает</span></div><div class="text-xs text-slate-400 mt-1">Состав: <span class="text-slate-200">${escapeHtml(app.players.join(', '))}</span></div></div><div class="text-xs text-slate-400 sm:text-right shrink-0"><div>Капитан: <span class="font-mono text-cyan-300">${escapeHtml(app.captainTg)}</span></div><div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(app.submittedAt)}</div></div></div>`).join('');
+        }
+
+        document.getElementById('adminPendingBadge').textContent = `${pendingCount} ожидают`;
+        const adminPendingEl = document.getElementById('adminPendingList');
+        if (pendingCount === 0) {
+          adminPendingEl.innerHTML = `<div class="py-7 px-4 text-center text-xs sm:text-sm text-slate-400">Новых заявок нет.</div>`;
+        } else {
+          adminPendingEl.innerHTML = pending.map(app => `<div class="p-4 sm:px-5 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-white/[0.02] transition"><div class="space-y-1"><div class="flex items-center gap-2 flex-wrap"><span class="text-base font-extrabold text-white">${escapeHtml(app.teamName)}</span><span class="rounded-md bg-cyan-400/15 border border-cyan-400/30 px-2 py-0.5 font-mono text-xs text-cyan-300">${escapeHtml(app.captainTg)}</span><span class="text-[11px] text-slate-400">${escapeHtml(app.submittedAt)}</span></div><div class="text-xs text-slate-300"><span class="text-slate-400">Состав (5):</span> ${escapeHtml(app.players.join(', '))}</div></div><div class="flex items-center gap-2 shrink-0"><button type="button" data-approve-app="${escapeHtml(app.id)}" class="rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] px-3.5 py-2 text-xs font-extrabold text-slate-950 transition">✅ Подтвердить</button><button type="button" data-reject-app="${escapeHtml(app.id)}" class="rounded-xl border border-rose-500/35 bg-rose-500/15 hover:bg-rose-500/25 active:scale-[0.98] px-3.5 py-2 text-xs font-bold text-rose-200 transition">❌ Отклонить</button></div></div>`).join('');
+        }
+
+        const adminTeamsEl = document.getElementById('adminTeamsManageList');
+        if (sortedTeams.length === 0) {
+          adminTeamsEl.innerHTML = `<div class="py-6 px-4 text-center text-xs text-slate-400">В турнирной таблице пока нет команд.</div>`;
+        } else {
+          adminTeamsEl.innerHTML = sortedTeams.map(team => `<div class="px-4 sm:px-5 py-3 flex items-center justify-between gap-3"><div class="min-w-0"><div class="flex items-center gap-2 flex-wrap"><span class="font-bold text-sm text-white">${escapeHtml(team.name)}</span><span class="font-mono text-xs text-orange-300 font-bold">${team.points} очк. (${team.wins}В / ${team.draws ?? 0}Н / ${team.losses}П)</span>${team.captainTg ? `<span class="font-mono text-[11px] text-slate-400">${escapeHtml(team.captainTg)}</span>` : ''}</div>${team.roster ? `<div class="text-xs text-slate-400 truncate mt-0.5">${escapeHtml(team.roster)}</div>` : ''}</div><button type="button" data-delete-team="${escapeHtml(team.id)}" class="shrink-0 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 px-3 py-1.5 text-xs font-semibold text-rose-300 transition">Удалить</button></div>`).join('');
+        }
+      }
+
+      function populateMatchSelects(teamsList) {
+        const s1 = document.getElementById('matchTeam1'), s2 = document.getElementById('matchTeam2');
+        const prev1 = s1.value, prev2 = s2.value;
+        if (teamsList.length < 2) {
+          const emptyOpt = '<option value="">Добавь минимум 2 команды</option>';
+          s1.innerHTML = emptyOpt; s2.innerHTML = emptyOpt; return;
+        }
+        const optionsHtml = teamsList.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join('');
+        s1.innerHTML = optionsHtml; s2.innerHTML = optionsHtml;
+        s1.value = (prev1 && teamsList.some(t => t.id === prev1)) ? prev1 : teamsList[0].id;
+        s2.value = (prev2 && teamsList.some(t => t.id === prev2) && prev2 !== s1.value) ? prev2 : (teamsList.find(t => t.id !== s1.value)?.id || teamsList[0].id);
+      }
+
+      function buildSummaryPost() {
+        const sorted = getSortedTeams();
+        const textarea = document.getElementById('summaryPostText');
+        if (!textarea) return;
+        if (sorted.length === 0) {
+          textarea.value = '🏆 ИТОГИ ТУРНИРА CS2 CYBERHUB 🏆\n\nПока нет команд для формирования итогов.';
+          return;
+        }
+        let text = '🏆 ИТОГИ ТУРНИРА CS2 CYBERHUB 🏆\n\nБитва была жаркой, но сильнейшие определились!\n\n';
+        const medals = ['🥇', '🥈', '🥉'];
+        sorted.forEach((team, idx) => {
+          if (idx < 3) text += `${medals[idx]} ${team.name} — ${team.points} очков (${team.wins} побед)\n`;
+          else text += `▪️ ${team.name} — ${team.points} очков\n`;
+        });
+        text += '\nСпасибо всем за участие! Скоро анонсируем следующий турнир.\n\n🌐 Наш сайт: ' + SITE_URL + '\n📢 Канал: @cs2kybersport\n📩 Заказ настройки: @whyknok';
+        textarea.value = text;
+      }
+
+      function handlePublicRegisterSubmit(event) {
+        event.preventDefault();
+        const teamNameEl = document.getElementById('regTeamName'), captainEl = document.getElementById('regCaptainTg');
+        const playerEls = ['regPlayer1', 'regPlayer2', 'regPlayer3', 'regPlayer4', 'regPlayer5'].map(id => document.getElementById(id));
+        const teamName = teamNameEl.value.trim(), captainTg = normalizeCaptainHandle(captainEl.value);
+        const players = playerEls.map(el => el.value.trim()).filter(Boolean);
+
+        if (!teamName) return showToast('Введи название команды.', 'error');
+        if (!captainTg) return showToast('Укажи Telegram капитана.', 'error');
+        if (players.length < 5) return showToast('Укажи все 5 ников.', 'error');
+
+        if (state.teams.some(t => t.name.toLowerCase() === teamName.toLowerCase())) return showToast(`Команда «${teamName}» уже в турнире!`, 'error');
+        if (state.pendingApplications.some(a => a.teamName.toLowerCase() === teamName.toLowerCase())) return showToast(`Заявка от «${teamName}» уже на рассмотрении!`, 'error');
+
+        const submittedAt = formatNowLabel();
+        const application = { id: `app-${Date.now()}`, teamName, players, captainTg, submittedAt };
+        state.pendingApplications.unshift(application);
+
+        state.lastSubmittedApplicationText = `🏆 Заявка на регистрацию команды CS2 CYBERHUB\nКоманда: ${teamName}\nКапитан: ${captainTg}\nСостав (5): ${players.join(', ')}\nПрошу подтвердить регистрацию!`;
+        saveState(); renderTournament();
+
+        teamNameEl.value = ''; playerEls.forEach(el => el.value = ''); captainEl.value = captainTg;
+
+        const successCard = document.getElementById('registrationSuccessCard');
+        document.getElementById('submittedTeamMeta').textContent = `Команда «${teamName}» · Капитан ${captainTg} · ${submittedAt}`;
+        successCard.classList.remove('hidden');
+        successCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+        hapticNotify('success'); showToast('Заявка отправлена!', 'info');
+      }
+
+      function handleApproveApplication(appId) {
+        const app = state.pendingApplications.find(a => a.id === appId);
+        if (!app) return;
+        if (state.teams.some(t => t.name.toLowerCase() === app.teamName.toLowerCase())) {
+          state.pendingApplications = state.pendingApplications.filter(a => a.id !== appId);
+          saveState(); renderTournament(); return showToast(`Команда «${app.teamName}» уже есть в таблице.`, 'info');
+        }
+        state.teams.push({ id: `t-${Date.now()}`, name: app.teamName, roster: app.players.join(', '), captainTg: app.captainTg, points: 0, wins: 0, draws: 0, losses: 0 });
+        state.pendingApplications = state.pendingApplications.filter(a => a.id !== appId);
+        saveState(); renderTournament(); hapticNotify('success'); showToast(`✅ Команда «${app.teamName}» добавлена!`, 'success');
+      }
+
+      function handleRejectApplication(appId) {
+        const app = state.pendingApplications.find(a => a.id === appId);
+        if (!app) return;
+        state.pendingApplications = state.pendingApplications.filter(a => a.id !== appId);
+        saveState(); renderTournament(); hapticImpact('medium'); showToast(`❌ Заявка «${app.teamName}» отклонена.`, 'info');
+      }
+
+      function handleAdminAddTeamSubmit(event) {
+        event.preventDefault();
+        const nameInput = document.getElementById('adminTeamNameInput'), rosterInput = document.getElementById('adminTeamRosterInput'), captainInput = document.getElementById('adminTeamCaptainInput');
+        const name = nameInput.value.trim(), roster = rosterInput.value.trim(), captainTg = normalizeCaptainHandle(captainInput.value);
+        if (!name) return showToast('Введи название.', 'error');
+        if (state.teams.some(t => t.name.toLowerCase() === name.toLowerCase())) return showToast(`Команда «${name}» уже есть!`, 'error');
+        state.teams.push({ id: `t-${Date.now()}`, name, roster, captainTg, points: 0, wins: 0, draws: 0, losses: 0 });
+        saveState(); renderTournament(); nameInput.value = ''; rosterInput.value = ''; captainInput.value = '';
+        hapticNotify('success'); showToast(`Команда «${name}» добавлена!`, 'success');
+      }
+
+      function handleAddMatchSubmit(event) {
+        event.preventDefault();
+        const t1Id = document.getElementById('matchTeam1').value, t2Id = document.getElementById('matchTeam2').value;
+        const score1 = parseInt(document.getElementById('matchScore1').value, 10), score2 = parseInt(document.getElementById('matchScore2').value, 10);
+        const time = document.getElementById('matchTime').value.trim() || '18:00';
+
+        if (!t1Id || !t2Id || state.teams.length < 2) return showToast('Нужно минимум 2 команды.', 'error');
+        if (t1Id === t2Id) return showToast('Команда не может играть сама с собой!', 'error');
+        if (Number.isNaN(score1) || Number.isNaN(score2) || score1 < 0 || score2 < 0) return showToast('Счёт должен быть неотрицательным.', 'error');
+
+        const team1 = state.teams.find(t => t.id === t1Id), team2 = state.teams.find(t => t.id === t2Id);
+        if (!team1 || !team2) return showToast('Команда не найдена.', 'error');
+
+        if (score1 > score2) { team1.points += 3; team1.wins += 1; team2.losses += 1; }
+        else if (score2 > score1) { team2.points += 3; team2.wins += 1; team1.losses += 1; }
+        else { team1.points += 1; team2.points += 1; team1.draws = (team1.draws ?? 0) + 1; team2.draws = (team2.draws ?? 0) + 1; }
+
+        state.matches.push({ id: `m-${Date.now()}`, team1Id: team1.id, team2Id: team2.id, team1Name: team1.name, team2Name: team2.name, score1, score2, time });
+        saveState(); renderTournament();
+        hapticNotify('success'); showToast(`Матч записан: ${team1.name} ${score1}:${score2} ${team2.name}`, 'success');
+      }
+
+      function handleDeleteTeam(teamId) {
+        const team = state.teams.find(t => t.id === teamId);
+        if (!team) return;
+        state.teams = state.teams.filter(t => t.id !== teamId);
+        saveState(); renderTournament(); hapticImpact('medium'); showToast(`Команда «${team.name}» удалена.`, 'info');
+      }
+
+      function renderConfigsSection() {
+        const selectorEl = document.getElementById('proSelector'), cardEl = document.getElementById('proConfigCard');
+        const currentPro = PRO_CONFIGS.find(p => p.id === state.selectedProId) || PRO_CONFIGS[0];
+        state.selectedProId = currentPro.id;
+
+        selectorEl.innerHTML = PRO_CONFIGS.map(pro => {
+          const active = pro.id === currentPro.id;
+          return `<button type="button" data-pro-id="${escapeHtml(pro.id)}" class="pro-select-btn rounded-xl px-3.5 py-2.5 text-left transition active:scale-[0.98] ${active ? 'border border-orange-500 bg-orange-500/15 text-white shadow-md shadow-orange-500/10' : 'border border-cyber-border bg-cyber-surface text-slate-300 hover:bg-slate-800/70'}"><div class="font-bold text-sm ${active ? 'text-orange-300' : 'text-white'}">${escapeHtml(pro.name)}</div><div class="text-[11px] text-slate-400 truncate">${escapeHtml(pro.fullName)}</div></button>`;
+        }).join('');
+
+        cardEl.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-cyber-border/70">
+            <div><div class="flex items-center gap-2 flex-wrap"><h3 class="text-xl font-extrabold text-white">${escapeHtml(currentPro.name)}</h3><span class="rounded-full bg-cyan-400/15 border border-cyan-400/30 px-2.5 py-0.5 text-xs font-semibold text-cyan-300">${escapeHtml(currentPro.role)}</span></div><p class="text-xs sm:text-sm text-slate-400 mt-0.5">${escapeHtml(currentPro.fullName)}</p></div>
+            <a href="${escapeHtml(currentPro.proSettingsUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-xl border border-cyber-border bg-cyber-surface hover:border-cyan-400/40 px-3.5 py-2 text-xs font-semibold text-cyan-300 transition self-start sm:self-center"><span>ProSettings</span><span>↗</span></a>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="rounded-xl border border-cyber-border/80 bg-cyber-surface/80 p-3.5"><div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">DPI</div><div class="text-lg font-mono font-bold text-white mt-1">${escapeHtml(currentPro.dpi)}</div></div>
+            <div class="rounded-xl border border-cyber-border/80 bg-cyber-surface/80 p-3.5"><div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Sensitivity / eDPI</div><div class="text-lg font-mono font-bold text-orange-400 mt-1">${escapeHtml(currentPro.sensitivity)}</div><div class="text-[11px] text-slate-400 mt-0.5">eDPI: ${escapeHtml(currentPro.edpi)}</div></div>
+            <div class="rounded-xl border border-cyber-border/80 bg-cyber-surface/80 p-3.5"><div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Resolution</div><div class="text-sm font-mono font-bold text-cyan-300 mt-1.5">${escapeHtml(currentPro.resolution)}</div></div>
+          </div>
+          <div class="space-y-2.5"><div class="rounded-xl border border-cyber-border/80 bg-cyber-surface/60 p-3.5"><div class="text-xs font-semibold text-slate-300">🎯 Прицел</div><div class="text-xs sm:text-sm font-mono text-white mt-1">${escapeHtml(currentPro.crosshair)}</div></div><div class="rounded-xl border border-cyber-border/80 bg-cyber-surface/60 p-3.5"><div class="text-xs font-semibold text-slate-300">✨ Особенность сетапа</div><div class="text-xs sm:text-sm text-slate-200 mt-1 leading-relaxed">${escapeHtml(currentPro.feature)}</div></div></div>
+          <div class="space-y-2"><div class="flex items-center justify-between gap-2 flex-wrap"><span class="text-xs font-bold uppercase tracking-wider text-slate-300">Консольные команды / конфиг</span><button type="button" id="btnCopyProConfig" class="rounded-xl bg-orange-500 hover:bg-orange-600 active:scale-[0.98] px-3.5 py-2 text-xs font-bold text-slate-950 transition">📋 Копировать конфиг ${escapeHtml(currentPro.name)}</button></div><pre class="rounded-xl border border-cyber-border bg-cyber-bg p-3.5 font-mono text-xs text-emerald-300 overflow-x-auto leading-relaxed"><code>${escapeHtml(currentPro.consoleCommands)}</code></pre></div>
+        `;
+        document.getElementById('btnCopyProConfig').addEventListener('click', () => copyToClipboard(currentPro.consoleCommands, `Конфиг ${currentPro.name} скопирован!`));
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => { hapticImpact('light'); setActiveTab(btn.dataset.tab); }));
+        document.getElementById('btnGoRegisterFromTournament').addEventListener('click', () => { hapticImpact('light'); setActiveTab('register'); });
+        
+        document.getElementById('btnToggleRole').addEventListener('click', () => {
+          hapticImpact('light');
+          if (state.isAdminMode) {
+            state.isAdminMode = false; saveState(); syncRoleUI(); setActiveTab(state.activeTab);
+            document.getElementById('adminPinPanel').classList.add('hidden'); showToast('Переключено в режим участника.', 'info');
+          } else {
+            document.getElementById('adminPinPanel').classList.toggle('hidden');
+            document.getElementById('adminPinInput').focus();
+          }
+        });
+
+        document.getElementById('btnClosePinPanel').addEventListener('click', () => document.getElementById('adminPinPanel').classList.add('hidden'));
+        document.getElementById('btnQuickAdminDemo').addEventListener('click', () => {
+          state.isAdminMode = true; saveState(); syncRoleUI(); setActiveTab('admin');
+          document.getElementById('adminPinPanel').classList.add('hidden'); hapticNotify('success'); showToast('Режим администратора активирован!', 'success');
+        });
+
+        document.getElementById('formAdminPin').addEventListener('submit', event => {
+          event.preventDefault();
+          const pin = document.getElementById('adminPinInput').value.trim();
+          if (pin === ADMIN_PIN) {
+            document.getElementById('adminPinInput').value = ''; document.getElementById('adminPinPanel').classList.add('hidden');
+            state.isAdminMode = true; saveState(); syncRoleUI(); setActiveTab('admin');
+            hapticNotify('success'); showToast('Добро пожаловать в панель администратора!', 'success');
+          } else { hapticNotify('error'); showToast('Неверный пин-код. (1337)', 'error'); }
+        });
+
+        document.getElementById('toastClose').addEventListener('click', () => document.getElementById('toastBanner').classList.add('hidden'));
+        document.getElementById('formPublicRegister').addEventListener('submit', handlePublicRegisterSubmit);
+        document.getElementById('btnCloseSuccessCard').addEventListener('click', () => document.getElementById('registrationSuccessCard').classList.add('hidden'));
+        document.getElementById('btnCopyApplicationText').addEventListener('click', () => copyToClipboard(state.lastSubmittedApplicationText || 'Привет! Заявка...', 'Текст заявки скопирован!'));
+        
+        document.getElementById('formAdminAddTeam').addEventListener('submit', handleAdminAddTeamSubmit);
+        document.getElementById('formAddMatch').addEventListener('submit', handleAddMatchSubmit);
+
+        document.getElementById('adminPendingList').addEventListener('click', event => {
+          const approveBtn = event.target.closest('[data-approve-app]');
+          if (approveBtn) return handleApproveApplication(approveBtn.dataset.approveApp);
+          const rejectBtn = event.target.closest('[data-reject-app]');
+          if (rejectBtn) return handleRejectApplication(rejectBtn.dataset.rejectApp);
+        });
+
+        document.getElementById('adminTeamsManageList').addEventListener('click', event => {
+          const delBtn = event.target.closest('[data-delete-team]');
+          if (delBtn) handleDeleteTeam(delBtn.dataset.deleteTeam);
+        });
+
+        document.getElementById('btnCopySummary').addEventListener('click', () => copyToClipboard(document.getElementById('summaryPostText').value, 'Пост итогов скопирован!'));
+        document.getElementById('proSelector').addEventListener('click', event => {
+          const proBtn = event.target.closest('[data-pro-id]');
+          if (!proBtn) return;
+          state.selectedProId = proBtn.dataset.proId; saveState(); hapticImpact('light'); renderConfigsSection();
+        });
+
+        document.getElementById('btnResetDemo').addEventListener('click', () => {
+          const currentTab = state.activeTab, currentPro = state.selectedProId, currentAdmin = state.isAdminMode;
+          state = createDefaultState(); state.activeTab = currentTab; state.selectedProId = currentPro; state.isAdminMode = currentAdmin;
+          saveState(); syncRoleUI(); renderTournament(); renderConfigsSection();
+          hapticNotify('success'); showToast('Демо-данные восстановлены.', 'info');
+        });
+
+        document.getElementById('btnClearAllData').addEventListener('click', () => {
+          state.teams = []; state.pendingApplications = []; state.matches = [];
+          saveState(); renderTournament(); hapticImpact('medium'); showToast('Все данные очищены.', 'info');
+        });
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        initTelegramWebApp(); syncRoleUI(); bindEvents(); setActiveTab(state.activeTab);
+        renderTournament(); renderConfigsSection();
+      });
+    })();
+  </script>
+</body>
+</html>
